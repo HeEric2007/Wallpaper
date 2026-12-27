@@ -10,14 +10,17 @@ macOS 13 or later, Apple Silicon or Intel. Free, with no account and no tracking
 
 ## Install
 
-1. Open the downloaded **Wallpaper.dmg** and drag **Wallpaper** onto the **Applications** folder.
+1. Open the downloaded **Wallpaper.dmg** and drag **Wallpaper** onto the **Applications** folder next to it.
 2. Open Wallpaper from Applications. macOS will block it the first time, because the app isn’t
    registered with Apple’s paid developer program.
 3. To allow it, open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**
    next to the message about Wallpaper. On macOS 13 or 14 you can instead Control-click the app and
    choose **Open**.
 
-You only do this once. If you’d rather not, you can [build it yourself](#build-it-yourself).
+You only do this once. The first time it opens, Wallpaper asks how you’d like it to work, including whether
+clicking the wallpaper should leave your windows where they are. Nothing changes unless you say so.
+
+If you’d rather not, you can [build it yourself](#build-it-yourself).
 
 ## Use
 
@@ -27,13 +30,16 @@ You only do this once. If you’d rather not, you can [build it yourself](#build
 - **Rename or remove:** point at a GIF and click **⋯**, or Control-click it.
 - **Close the window** whenever you like. The wallpaper keeps playing, and the menu bar icon brings
   the window back.
-- **Open at login** and **Pause while on battery** are in Settings (⌘,).
+- **Settings (⌘,)** has Open at login, Keep windows in place, and Pause while on battery.
 
 The same wallpaper plays on every display. Wallpaper keeps its own converted copies, so your original
 GIFs are never changed and can be moved or deleted.
 
 **If it looks frozen,** open the window to see why. It pauses while windows cover the desktop, while the
 display is off or locked, and in Low Power Mode.
+
+**If the edges of the screen go dark when you click the wallpaper,** that’s macOS showing the desktop. Turn on
+**Keep windows in place** in Settings to stop it.
 
 ## What it costs
 
@@ -69,7 +75,7 @@ cd Wallpaper
 open build/Wallpaper.app
 ```
 
-Run the tests with `./scripts/test.sh`, and make the disk image with `./scripts/make-dmg.sh`.
+Run the tests with `./scripts/test.sh`, and make the installer with `./scripts/make-dmg.sh` (needs Python 3).
 
 | Folder | What’s in it |
 |---|---|

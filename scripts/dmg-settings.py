@@ -1,7 +1,7 @@
 # Layout of the installer window, read by dmgbuild (see make-dmg.sh).
 files = ["build/Wallpaper.app"]
 symlinks = {"Applications": "/Applications"}
-icon = "scripts/AppIcon.icns"
+# No custom volume icon: with the app's icon, the opened installer looks like the app itself.
 background = "scripts/dmg-background.tiff"
 format = "UDZO"
 window_rect = ((200, 160), (640, 448))  # the extra 28 points are the title bar

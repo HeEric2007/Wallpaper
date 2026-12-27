@@ -17,8 +17,8 @@ macOS 13 or later, Apple Silicon or Intel. Free, with no account and no tracking
    next to the message about Wallpaper. On macOS 13 or 14 you can instead Control-click the app and
    choose **Open**.
 
-You only do this once. The first time it opens, Wallpaper asks how you’d like it to work, including whether
-clicking the wallpaper should leave your windows where they are. Nothing changes unless you say so.
+You only do this once. The first time it opens, Wallpaper offers to add a shortcut to your desktop, move the
+installer to the Trash, and keep your windows in place when you click the wallpaper. You choose which.
 
 If you’d rather not, you can [build it yourself](#build-it-yourself).
 

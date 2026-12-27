@@ -1,0 +1,81 @@
+import AppKit
+import WallpaperCore
+
+/// The menu bar icon. The menu is built when it opens and thrown away when it closes.
+final class MenuController: NSObject, NSMenuDelegate {
+    private unowned let app: AppDelegate
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+
+    init(app: AppDelegate) {
+        self.app = app
+        super.init()
+        statusItem.button?.image = NSImage(systemSymbolName: "photo.on.rectangle.angled", accessibilityDescription: "Wallpaper")
+        let menu = NSMenu()
+        menu.delegate = self
+        menu.autoenablesItems = false
+        statusItem.menu = menu
+    }
+
+    func showActivity(_ busy: Bool) { statusItem.button?.appearsDisabled = busy }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let items = app.library.items()
+
+        if let status = statusText {
+            menu.addItem(ActionItem(status, enabled: false))
+            menu.addItem(.separator())
+        }
+        menu.addItem(ActionItem("Add GIF…", key: "o") { [app] in app.pickGIFs() })
+        menu.addItem(.separator())
+
+        for item in items {
+            let entry = ActionItem(item.name) { [app] in app.select(item.id) }
+            entry.state = item.id == Settings.currentID ? .on : .off
+            entry.image = thumbnail(item.id)
+            menu.addItem(entry)
+        }
+        if let current = items.first(where: { $0.id == Settings.currentID }) {
+            menu.addItem(.separator())
+            menu.addItem(ActionItem(Settings.isPaused ? "Resume" : "Pause", key: "p") { [app] in app.togglePause() })
+            menu.addItem(ActionItem("Turn Off") { [app] in app.select(nil) })
+            menu.addItem(ActionItem("Remove “\(current.name)”…") { [app] in app.remove(current) })
+        }
+        if !items.isEmpty { menu.addItem(.separator()) }
+
+        menu.addItem(ActionItem("Quit Wallpaper", key: "q") { NSApp.terminate(nil) })
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        DispatchQueue.main.async { menu.removeAllItems() } // after the chosen action has run
+    }
+
+    private var statusText: String? {
+        if app.activeImports > 0 { return "Adding GIF…" }
+        guard Settings.currentID != nil else { return nil }
+        return app.engine.pauseReasons.statusText
+    }
+
+    private func thumbnail(_ id: String) -> NSImage? {
+        guard let image = NSImage(contentsOf: app.library.thumbnail(for: id)), image.size.height > 0 else { return nil }
+        let scale = 24 / max(image.size.width, image.size.height)
+        image.size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
+        return image
+    }
+}
+
+/// A menu item that runs a closure.
+private final class ActionItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(_ title: String, key: String = "", enabled: Bool = true, handler: @escaping () -> Void = {}) {
+        self.handler = handler
+        super.init(title: title, action: #selector(run), keyEquivalent: key)
+        target = self
+        isEnabled = enabled
+    }
+
+    required init(coder: NSCoder) { fatalError("not used") }
+
+    @objc private func run() { handler() }
+}

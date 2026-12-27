@@ -1,11 +1,68 @@
 import AppKit
+import WallpaperCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let engine = WallpaperEngine()
+    private(set) var library: WallpaperLibrary!
+    private(set) var activeImports = 0
+    private var menu: MenuController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if let path = CommandLine.arguments.dropFirst().first {
-            try? engine.play(URL(fileURLWithPath: path))
+        do { library = try WallpaperLibrary.standard() } catch {
+            NSAlert(error: error).runModal()
+            return NSApp.terminate(nil)
         }
+        library.removeLeftovers()
+        menu = MenuController(app: self)
+        engine.setPaused(Settings.isPaused, for: .user)
+
+        if let id = Settings.currentID { select(id) }
+        if library.items().isEmpty && activeImports == 0 { pickGIFs() }
+    }
+
+    // MARK: Wallpapers
+
+    func select(_ id: String?) {
+        do {
+            if let id { try engine.play(library.frames(for: id)) } else { engine.stop() }
+            Settings.currentID = id
+        } catch {
+            NSLog("Couldn't play wallpaper: \(error)")
+            engine.stop()
+            Settings.currentID = nil
+        }
+    }
+
+    func pickGIFs() { runHelper([ImportHelper.pickFlag]) }
+    func addGIFs(_ urls: [URL]) { runHelper([ImportHelper.importFlag] + urls.map(\.path)) }
+
+    private func runHelper(_ arguments: [String]) {
+        activeImports += 1
+        menu.showActivity(true)
+        ImportHelper.launch(arguments) { [weak self] ids in
+            guard let self else { return }
+            activeImports -= 1
+            menu.showActivity(activeImports > 0)
+            if let id = ids.last { select(id) }
+        }
+    }
+
+    func remove(_ item: WallpaperItem) {
+        let alert = NSAlert()
+        alert.messageText = "Remove “\(item.name)”?"
+        alert.informativeText = "This removes it from Wallpaper. Your original GIF isn't touched."
+        alert.addButton(withTitle: "Remove")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        if Settings.currentID == item.id { select(nil) }
+        library.remove(id: item.id)
+    }
+
+    // MARK: Settings
+
+    func togglePause() {
+        Settings.isPaused.toggle()
+        engine.setPaused(Settings.isPaused, for: .user)
     }
 }

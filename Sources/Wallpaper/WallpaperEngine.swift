@@ -4,6 +4,8 @@ import WallpaperCore
 /// Plays one wallpaper on every display. Each frame is decoded once and shared by all of them.
 final class WallpaperEngine {
     private(set) var windows: [DesktopWindow] = []
+    private(set) var pauseReasons: PauseReasons = []
+    /// Called when a wallpaper starts, stops, pauses or resumes, or displays change.
     private var player: FramePlayer?
     private var timer: DispatchSourceTimer?
     private var deadline = DispatchTime.now()
@@ -29,6 +31,12 @@ final class WallpaperEngine {
         rebuildWindows()
     }
 
+    func setPaused(_ paused: Bool, for reason: PauseReasons) {
+        guard paused != pauseReasons.contains(reason) else { return }
+        if paused { pauseReasons.insert(reason) } else { pauseReasons.remove(reason) }
+        updateTimer()
+    }
+
     private func rebuildWindows() {
         windows.forEach { $0.close() }
         windows = player == nil ? [] : NSScreen.screens.map(DesktopWindow.init)
@@ -44,7 +52,11 @@ final class WallpaperEngine {
     // MARK: Timing
 
     private func updateTimer() {
-        guard let player, player.isAnimated else { return stopTimer() }
+        guard let player, player.isAnimated, pauseReasons.isEmpty else {
+            stopTimer()
+            player?.releaseSpareSurface()
+            return
+        }
         guard timer == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.setEventHandler { [weak self] in self?.tick() }

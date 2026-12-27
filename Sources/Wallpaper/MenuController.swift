@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import WallpaperCore
 
 /// The menu bar icon. The menu is built when it opens and thrown away when it closes.
@@ -54,6 +55,9 @@ final class MenuController: NSObject, NSMenuDelegate {
         let battery = ActionItem("Pause on Battery") { [app] in app.togglePauseOnBattery() }
         battery.state = Settings.pausesOnBattery ? .on : .off
         menu.addItem(battery)
+        let login = ActionItem("Open at Login") { [weak self] in self?.toggleOpenAtLogin() }
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(login)
         menu.addItem(.separator())
         menu.addItem(ActionItem("Quit Wallpaper", key: "q") { NSApp.terminate(nil) })
     }
@@ -73,6 +77,17 @@ final class MenuController: NSObject, NSMenuDelegate {
         let scale = 24 / max(image.size.width, image.size.height)
         image.size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
         return image
+    }
+
+    private func toggleOpenAtLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled { try service.unregister() } else { try service.register() }
+        } catch {
+            NSApp.activate(ignoringOtherApps: true)
+            NSAlert(error: error).runModal()
+        }
+        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 }
 

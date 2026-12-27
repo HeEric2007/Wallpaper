@@ -36,6 +36,25 @@ public final class FramePlayer {
     public var isAnimated: Bool { file.frameCount > 1 }
     public var currentDuration: TimeInterval { file.duration(of: frame) }
 
+    /// A copy of the current frame, shrunk so its shorter side is at most `minSide` pixels.
+    public func stillImage(minSide: Int) -> CGImage? {
+        let surface = surface
+        surface.lock(options: .readOnly, seed: nil)
+        defer { surface.unlock(options: .readOnly, seed: nil) }
+        let info = CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let full = CGContext(data: surface.baseAddress, width: file.width, height: file.height, bitsPerComponent: 8,
+                                   bytesPerRow: surface.bytesPerRow, space: space, bitmapInfo: info)?.makeImage()
+        else { return nil }
+        let (width, height) = GIFImporter.fittedSize(width: file.width, height: file.height,
+                                                     limit: CGSize(width: minSide, height: minSide))
+        guard let small = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                    bytesPerRow: 0, space: space, bitmapInfo: info) else { return nil }
+        small.interpolationQuality = .high
+        small.draw(full, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return small.makeImage()
+    }
+
     /// True while the window server is still showing the surface the next frame needs.
     /// Waiting a few milliseconds is cheaper than keeping a third surface around.
     public var isBusy: Bool { spare?.surface.isInUse ?? false }

@@ -17,6 +17,9 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: library.thumbnail(for: first.id).path))
         #expect(try FrameFile(url: library.frames(for: first.id)).frameCount == 2)
 
+        try library.rename(id: first.id, to: "Ocean")
+        #expect(library.items().map(\.name) == ["Ocean", second.name])
+
         library.remove(id: first.id)
         #expect(library.items().map(\.id) == [second.id])
         #expect(FileManager.default.fileExists(atPath: gif.path)) // the original is never touched

@@ -3,9 +3,9 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-public struct WallpaperItem: Codable, Equatable {
+public struct WallpaperItem: Codable, Equatable, Identifiable {
     public let id: String
-    public let name: String
+    public internal(set) var name: String
     let added: Date
 }
 
@@ -48,6 +48,12 @@ public struct WallpaperLibrary {
             throw error
         }
         return item
+    }
+
+    public func rename(id: String, to name: String) throws {
+        guard var item = items().first(where: { $0.id == id }) else { return }
+        item.name = name
+        try JSONEncoder().encode(item).write(to: file(id, "json"), options: .atomic)
     }
 
     public func remove(id: String) {

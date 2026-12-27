@@ -34,6 +34,10 @@ enum Settings {
         get { defaults.bool(forKey: "isPaused") }
         set { defaults.set(newValue, forKey: "isPaused") }
     }
+    static var hasFinishedSetup: Bool {
+        get { defaults.bool(forKey: "hasFinishedSetup") }
+        set { defaults.set(newValue, forKey: "hasFinishedSetup") }
+    }
     static var pausesOnBattery: Bool {
         get { defaults.bool(forKey: "pausesOnBattery") }
         set { defaults.set(newValue, forKey: "pausesOnBattery") }

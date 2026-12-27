@@ -5,12 +5,24 @@ struct SettingsView: View {
     @ObservedObject var model: LibraryModel
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginProblem: String?
+    @State private var keepsWindowsInPlace = !DesktopClick.movesWindows
 
     var body: some View {
         Form {
             Section {
                 Toggle("Open at login", isOn: Binding { opensAtLogin } set: { setOpensAtLogin($0) })
                 if let loginProblem { Text(loginProblem).font(.callout).foregroundStyle(.secondary) }
+            }
+            if DesktopClick.isSupported {
+                Section {
+                    Toggle("Keep windows in place when clicking the wallpaper", isOn: Binding { keepsWindowsInPlace } set: {
+                        DesktopClick.movesWindows = !$0
+                        keepsWindowsInPlace = $0
+                    })
+                } footer: {
+                    Text("This is the “Click wallpaper to show desktop” setting in Desktop & Dock.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
             }
             Section {
                 Toggle("Pause while on battery", isOn: $model.pausesOnBattery)
@@ -20,8 +32,13 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420)
+        .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // Either one may have been changed in System Settings.
+            opensAtLogin = SMAppService.mainApp.status == .enabled
+            keepsWindowsInPlace = !DesktopClick.movesWindows
+        }
     }
 
     private func setOpensAtLogin(_ enabled: Bool) {

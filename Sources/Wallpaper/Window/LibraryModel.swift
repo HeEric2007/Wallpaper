@@ -17,6 +17,9 @@ final class LibraryModel: ObservableObject {
     }
 
     // What the window is asking about, if anything.
+    @Published var isSettingUp = !Settings.hasFinishedSetup {
+        didSet { if !isSettingUp { Settings.hasFinishedSetup = true } }
+    }
     @Published var isChoosingFiles = false
     @Published var renaming: WallpaperItem?
     @Published var removing: WallpaperItem?

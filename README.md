@@ -2,7 +2,7 @@
 
 Turn any GIF into your Mac’s desktop wallpaper, at almost no cost to your battery or memory.
 
-### [⬇ Download for Mac](https://github.com/HeEric2007/Wallpaper/releases/latest/download/Wallpaper.dmg)
+### [⬇ Download for Mac](https://heeric2007.github.io/Wallpaper/?download)
 
 macOS 13 or later, Apple Silicon or Intel. Free, with no account and no tracking.
 

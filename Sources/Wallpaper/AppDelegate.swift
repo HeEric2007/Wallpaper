@@ -82,4 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.setPaused(PowerMonitor.isLowPowerMode, for: .lowPowerMode)
         engine.setPaused(Settings.pausesOnBattery && PowerMonitor.isOnBattery, for: .battery)
     }
+
+    func setScaling(_ scaling: Scaling) {
+        Settings.scaling = scaling
+        engine.updateScaling()
+    }
 }

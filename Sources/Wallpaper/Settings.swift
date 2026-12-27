@@ -1,6 +1,19 @@
 import QuartzCore
 import Foundation
 
+enum Scaling: String, CaseIterable {
+    case fill, fit, stretch
+
+    var title: String { rawValue.capitalized }
+    var gravity: CALayerContentsGravity {
+        switch self {
+        case .fill: return .resizeAspectFill
+        case .fit: return .resizeAspect
+        case .stretch: return .resize
+        }
+    }
+}
+
 /// Choices that survive a restart.
 enum Settings {
     private static let defaults = UserDefaults.standard
@@ -16,5 +29,9 @@ enum Settings {
     static var pausesOnBattery: Bool {
         get { defaults.bool(forKey: "pausesOnBattery") }
         set { defaults.set(newValue, forKey: "pausesOnBattery") }
+    }
+    static var scaling: Scaling {
+        get { defaults.string(forKey: "scaling").flatMap(Scaling.init) ?? .fill }
+        set { defaults.set(newValue.rawValue, forKey: "scaling") }
     }
 }

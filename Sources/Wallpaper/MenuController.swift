@@ -43,6 +43,14 @@ final class MenuController: NSObject, NSMenuDelegate {
         }
         if !items.isEmpty { menu.addItem(.separator()) }
 
+        let scaling = NSMenuItem(title: "Scaling", action: nil, keyEquivalent: "")
+        scaling.submenu = NSMenu()
+        for mode in Scaling.allCases {
+            let entry = ActionItem(mode.title) { [app] in app.setScaling(mode) }
+            entry.state = mode == Settings.scaling ? .on : .off
+            scaling.submenu?.addItem(entry)
+        }
+        menu.addItem(scaling)
         let battery = ActionItem("Pause on Battery") { [app] in app.togglePauseOnBattery() }
         battery.state = Settings.pausesOnBattery ? .on : .off
         menu.addItem(battery)

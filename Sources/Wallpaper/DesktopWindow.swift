@@ -29,6 +29,8 @@ final class DesktopWindow: NSWindow {
     override var canBecomeMain: Bool { false }
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
+    func setGravity(_ gravity: CALayerContentsGravity) { surfaceLayer.contentsGravity = gravity }
+
     func show(_ surface: IOSurface) {
         CATransaction.begin()
         CATransaction.setDisableActions(true) // no implicit cross-fade

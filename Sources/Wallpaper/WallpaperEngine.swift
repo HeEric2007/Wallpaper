@@ -41,9 +41,12 @@ final class WallpaperEngine {
         onStateChange()
     }
 
+    func updateScaling() { windows.forEach { $0.setGravity(Settings.scaling.gravity) } }
+
     private func rebuildWindows() {
         windows.forEach { $0.close() }
         windows = player == nil ? [] : NSScreen.screens.map(DesktopWindow.init)
+        updateScaling()
         showCurrentFrame()
         windows.forEach { $0.orderFrontRegardless() }
         onStateChange()

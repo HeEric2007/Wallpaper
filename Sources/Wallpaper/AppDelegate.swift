@@ -15,10 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var power: PowerMonitor!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard !isRunningFromDiskImage else {
-            askToInstall()
-            return NSApp.terminate(nil)
-        }
+        guard !Installer.isRunningUninstalled else { return offerToInstall() }
         do { library = try WallpaperLibrary.standard() } catch {
             NSAlert(error: error).runModal()
             return NSApp.terminate(nil)
@@ -57,18 +54,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if menu == nil { openedAtLaunch += urls } else { addGIFs(urls) } // may arrive before launch finishes
     }
 
-    /// Opened straight from the download. It would stop working once the disk image is ejected.
-    private var isRunningFromDiskImage: Bool {
-        let path = Bundle.main.bundlePath
-        return path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/")
+    /// Opened from the installer window: install, then open the installed copy, so nobody has to go find it.
+    private func offerToInstall() {
+        let alert = NSAlert()
+        alert.messageText = "Install Wallpaper?"
+        alert.informativeText = "It goes in your Applications folder, then opens by itself."
+        alert.addButton(withTitle: "Install")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return NSApp.terminate(nil) }
+        do {
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.createsNewApplicationInstance = true // or macOS would just bring this copy forward
+            NSWorkspace.shared.openApplication(at: try Installer.install(), configuration: configuration) { _, error in
+                DispatchQueue.main.async {
+                    if let error { self.explainInstallProblem(error, "Wallpaper Was Installed but Didn’t Open", "Open it from your Applications folder.") }
+                    NSApp.terminate(nil)
+                }
+            }
+        } catch {
+            explainInstallProblem(error, "Wallpaper Couldn’t Be Installed", "Drag it onto the Applications folder instead, then open it from there.")
+            NSApp.terminate(nil)
+        }
     }
 
-    private func askToInstall() {
+    private func explainInstallProblem(_ error: Error, _ title: String, _ advice: String) {
         let alert = NSAlert()
-        alert.messageText = "Move Wallpaper to Your Applications Folder"
-        alert.informativeText = "Drag Wallpaper onto the Applications folder, then open it from there."
-        alert.addButton(withTitle: "OK")
-        NSApp.activate(ignoringOtherApps: true)
+        alert.messageText = title
+        alert.informativeText = "\(error.localizedDescription)\n\n\(advice)"
         alert.runModal()
     }
 

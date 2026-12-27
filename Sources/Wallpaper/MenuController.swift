@@ -43,6 +43,10 @@ final class MenuController: NSObject, NSMenuDelegate {
         }
         if !items.isEmpty { menu.addItem(.separator()) }
 
+        let battery = ActionItem("Pause on Battery") { [app] in app.togglePauseOnBattery() }
+        battery.state = Settings.pausesOnBattery ? .on : .off
+        menu.addItem(battery)
+        menu.addItem(.separator())
         menu.addItem(ActionItem("Quit Wallpaper", key: "q") { NSApp.terminate(nil) })
     }
 

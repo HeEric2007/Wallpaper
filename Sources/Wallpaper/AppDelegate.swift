@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menu: MenuController!
     private var visibility: VisibilityMonitor!
     private var session: SessionMonitor!
+    private var power: PowerMonitor!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do { library = try WallpaperLibrary.standard() } catch {
@@ -19,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.setPaused(Settings.isPaused, for: .user)
         visibility = VisibilityMonitor(engine: engine)
         session = SessionMonitor { [engine] in engine.setPaused($0, for: .away) }
+        power = PowerMonitor { [weak self] in self?.updatePowerPauses() }
+        updatePowerPauses()
 
         if let id = Settings.currentID { select(id) }
         if library.items().isEmpty && activeImports == 0 { pickGIFs() }
@@ -68,5 +71,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func togglePause() {
         Settings.isPaused.toggle()
         engine.setPaused(Settings.isPaused, for: .user)
+    }
+
+    func togglePauseOnBattery() {
+        Settings.pausesOnBattery.toggle()
+        updatePowerPauses()
+    }
+
+    private func updatePowerPauses() {
+        engine.setPaused(PowerMonitor.isLowPowerMode, for: .lowPowerMode)
+        engine.setPaused(Settings.pausesOnBattery && PowerMonitor.isOnBattery, for: .battery)
     }
 }

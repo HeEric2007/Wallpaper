@@ -23,7 +23,9 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>This lets Wallpaper add a shortcut to your desktop, or use GIFs you keep there.</string>
+	<string>This lets Wallpaper add a shortcut to your desktop, tidy up its installer, or use GIFs you keep there.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>This lets Wallpaper move its installer to the Trash, or use GIFs you keep there.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>

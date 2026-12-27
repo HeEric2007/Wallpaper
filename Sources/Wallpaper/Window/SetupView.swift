@@ -6,6 +6,7 @@ struct SetupView: View {
     let finish: (SetupChoices?) -> Void
     @State private var choices = SetupChoices()
     @State private var offersClickSetting = DesktopClick.isSupported && DesktopClick.movesWindows
+    @State private var offersTrashingInstaller = Installer.isOpen
 
     var body: some View {
         VStack(spacing: 20) {
@@ -23,12 +24,17 @@ struct SetupView: View {
                 }
                 option("Add a shortcut to the desktop", isOn: $choices.addsShortcut,
                        detail: "The app itself stays in your Applications folder.")
+                if offersTrashingInstaller {
+                    Divider().padding(.horizontal, 14)
+                    option("Move the installer to the Trash", isOn: $choices.trashesInstaller,
+                           detail: "Wallpaper is installed, so you don’t need it anymore.")
+                }
                 Divider().padding(.horizontal, 14)
                 option("Open at login", isOn: $choices.opensAtLogin,
                        detail: "Your wallpaper starts when you turn on your Mac.")
             }
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text("macOS may ask for permission to use your Desktop folder.")
+            Text("macOS may ask for permission to use your Desktop or Downloads folder.")
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             HStack {
                 Button("Skip") { finish(nil) }.keyboardShortcut(.cancelAction)
@@ -57,6 +63,7 @@ struct SetupView: View {
     private var offered: SetupChoices {
         var offered = choices
         offered.keepsWindowsInPlace = choices.keepsWindowsInPlace && offersClickSetting
+        offered.trashesInstaller = choices.trashesInstaller && offersTrashingInstaller
         return offered
     }
 }
@@ -64,5 +71,6 @@ struct SetupView: View {
 struct SetupChoices {
     var keepsWindowsInPlace = true
     var addsShortcut = true
+    var trashesInstaller = true
     var opensAtLogin = false
 }

@@ -36,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppMessage.quit.observe { NSApp.terminate(nil) }
         AppMessage.openWindow.observe { [weak self] in self?.openWindow() }
         applySettings()
+        if Settings.hasFinishedSetup { // the first time, setup handles the installer
+            DispatchQueue.global(qos: .utility).async { try? Installer.eject() }
+        }
 
         if !openedAtLaunch.isEmpty {
             addGIFs(openedAtLaunch)

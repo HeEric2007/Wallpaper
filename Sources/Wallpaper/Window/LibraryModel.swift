@@ -94,6 +94,9 @@ final class LibraryModel: ObservableObject {
                 if choices.addsShortcut {
                     do { try DesktopShortcut.add() } catch { problems.append("Desktop shortcut: \(error.localizedDescription)") }
                 }
+                if choices.trashesInstaller {
+                    do { try Installer.ejectAndTrash() } catch { problems.append("Installer: \(error.localizedDescription)") }
+                }
                 return problems
             }.value
             if !problems.isEmpty {

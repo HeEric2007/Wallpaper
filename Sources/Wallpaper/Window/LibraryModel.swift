@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 import WallpaperCore
 
@@ -79,6 +80,26 @@ final class LibraryModel: ObservableObject {
         Settings.currentID = item?.id
         Settings.isPaused = false
         changed()
+    }
+
+    func finishSetup(_ choices: SetupChoices?) {
+        isSettingUp = false
+        guard let choices else { return }
+        if choices.keepsWindowsInPlace { DesktopClick.movesWindows = false }
+        if choices.opensAtLogin { try? SMAppService.mainApp.register() } // Settings shows whether it worked
+        Task {
+            // In the background, because macOS may stop to ask for permission.
+            let problems = await Task.detached {
+                var problems: [String] = []
+                if choices.addsShortcut {
+                    do { try DesktopShortcut.add() } catch { problems.append("Desktop shortcut: \(error.localizedDescription)") }
+                }
+                return problems
+            }.value
+            if !problems.isEmpty {
+                failure = Failure(title: "Setup couldn’t finish everything", message: problems.joined(separator: "\n"))
+            }
+        }
     }
 
     func togglePause() {

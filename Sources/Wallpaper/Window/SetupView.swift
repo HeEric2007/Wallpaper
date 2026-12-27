@@ -1,12 +1,11 @@
-import ServiceManagement
 import SwiftUI
 
 /// Shown once, the first time the window opens. Nothing changes until Continue is clicked.
 struct SetupView: View {
-    let finish: () -> Void
-    @State private var keepsWindowsInPlace = true
-    @State private var opensAtLogin = false
-    private let offersClickSetting = DesktopClick.isSupported && DesktopClick.movesWindows
+    /// Called with what to set up, or nil if it was skipped.
+    let finish: (SetupChoices?) -> Void
+    @State private var choices = SetupChoices()
+    @State private var offersClickSetting = DesktopClick.isSupported && DesktopClick.movesWindows
 
     var body: some View {
         VStack(spacing: 20) {
@@ -18,19 +17,23 @@ struct SetupView: View {
             }
             VStack(spacing: 0) {
                 if offersClickSetting {
-                    option("Keep windows in place", isOn: $keepsWindowsInPlace,
+                    option("Keep windows in place", isOn: $choices.keepsWindowsInPlace,
                            detail: "Normally, clicking the wallpaper moves your windows away and darkens the edges of the screen. This changes that macOS setting.")
                     Divider().padding(.horizontal, 14)
                 }
-                option("Open at login", isOn: $opensAtLogin,
-                       detail: "Your wallpaper starts by itself when you turn on your Mac.")
+                option("Add a shortcut to the desktop", isOn: $choices.addsShortcut,
+                       detail: "The app itself stays in your Applications folder.")
+                Divider().padding(.horizontal, 14)
+                option("Open at login", isOn: $choices.opensAtLogin,
+                       detail: "Your wallpaper starts when you turn on your Mac.")
             }
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text("You can change these later in Settings.").font(.callout).foregroundStyle(.secondary)
+            Text("macOS may ask for permission to use your Desktop folder.")
+                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             HStack {
-                Button("Skip", action: finish).keyboardShortcut(.cancelAction)
+                Button("Skip") { finish(nil) }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Continue", action: apply).keyboardShortcut(.defaultAction)
+                Button("Continue") { finish(offered) }.keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
         }
@@ -50,9 +53,16 @@ struct SetupView: View {
         .padding(14)
     }
 
-    private func apply() {
-        if offersClickSetting && keepsWindowsInPlace { DesktopClick.movesWindows = false }
-        if opensAtLogin { try? SMAppService.mainApp.register() } // Settings shows whether it worked
-        finish()
+    /// Leaves out choices that weren't shown.
+    private var offered: SetupChoices {
+        var offered = choices
+        offered.keepsWindowsInPlace = choices.keepsWindowsInPlace && offersClickSetting
+        return offered
     }
+}
+
+struct SetupChoices {
+    var keepsWindowsInPlace = true
+    var addsShortcut = true
+    var opensAtLogin = false
 }

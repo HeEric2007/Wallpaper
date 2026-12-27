@@ -25,7 +25,7 @@ struct GalleryView: View {
                     .help("Add GIFs from your Mac")
             }
         }
-        .sheet(isPresented: $model.isSettingUp) { SetupView { model.isSettingUp = false } }
+        .sheet(isPresented: $model.isSettingUp) { SetupView(finish: model.finishSetup) }
         .fileImporter(isPresented: $model.isChoosingFiles, allowedContentTypes: [.gif], allowsMultipleSelection: true) {
             if case .success(let urls) = $0 { model.add(urls) }
         }

@@ -15,6 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var power: PowerMonitor!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !isRunningFromDiskImage else {
+            askToInstall()
+            return NSApp.terminate(nil)
+        }
         do { library = try WallpaperLibrary.standard() } catch {
             NSAlert(error: error).runModal()
             return NSApp.terminate(nil)
@@ -48,6 +52,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// GIFs dropped on the app icon or opened with "Open With".
     func application(_ application: NSApplication, open urls: [URL]) {
         if menu == nil { openedAtLaunch += urls } else { addGIFs(urls) } // may arrive before launch finishes
+    }
+
+    /// Opened straight from the download. It would stop working once the disk image is ejected.
+    private var isRunningFromDiskImage: Bool {
+        let path = Bundle.main.bundlePath
+        return path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/")
+    }
+
+    private func askToInstall() {
+        let alert = NSAlert()
+        alert.messageText = "Move Wallpaper to Your Applications Folder"
+        alert.informativeText = "Drag Wallpaper onto the Applications folder, then open it from there."
+        alert.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     /// Holds a lock for as long as the app runs, so two copies never play at once.

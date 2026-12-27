@@ -15,6 +15,9 @@ final class MenuController: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         statusItem.menu = menu
+        // Lets people drop GIFs straight onto the menu bar icon.
+        statusItem.button?.window?.registerForDraggedTypes([.fileURL])
+        statusItem.button?.window?.delegate = self
     }
 
     func showActivity(_ busy: Bool) { statusItem.button?.appearsDisabled = busy }
@@ -88,6 +91,22 @@ final class MenuController: NSObject, NSMenuDelegate {
             NSAlert(error: error).runModal()
         }
         if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+}
+
+extension MenuController: NSWindowDelegate, NSDraggingDestination {
+    private func gifs(in info: NSDraggingInfo) -> [URL] {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingContentsConformToTypes: ["com.compuserve.gif"]]
+        return info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
+    }
+
+    func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { gifs(in: sender).isEmpty ? [] : .copy }
+
+    func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = gifs(in: sender)
+        guard !urls.isEmpty else { return false }
+        app.addGIFs(urls)
+        return true
     }
 }
 

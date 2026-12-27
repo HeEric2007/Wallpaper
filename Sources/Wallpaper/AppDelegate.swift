@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var library: WallpaperLibrary!
     private(set) var activeImports = 0
     private var menu: MenuController!
+    private var openedAtLaunch: [URL] = []
     private var visibility: VisibilityMonitor!
     private var session: SessionMonitor!
     private var power: PowerMonitor!
@@ -24,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updatePowerPauses()
 
         if let id = Settings.currentID { select(id) }
+        if !openedAtLaunch.isEmpty { addGIFs(openedAtLaunch) }
         if library.items().isEmpty && activeImports == 0 { pickGIFs() }
     }
 
@@ -86,5 +88,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func setScaling(_ scaling: Scaling) {
         Settings.scaling = scaling
         engine.updateScaling()
+    }
+
+    /// GIFs dropped on the app icon or opened with "Open With".
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if menu == nil { openedAtLaunch += urls } else { addGIFs(urls) } // may arrive before launch finishes
     }
 }

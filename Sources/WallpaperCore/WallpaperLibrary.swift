@@ -40,6 +40,8 @@ public struct WallpaperLibrary {
     public func add(gif: URL, maxPixelSize: CGSize) throws -> WallpaperItem {
         let item = WallpaperItem(id: UUID().uuidString, name: gif.deletingPathExtension().lastPathComponent, added: Date())
         do {
+            // Recreates the folder if someone deleted it while the app was running.
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try GIFImporter.convert(gif: gif, to: frames(for: item.id), maxPixelSize: maxPixelSize)
             writeThumbnail(of: gif, to: thumbnail(for: item.id))
             try JSONEncoder().encode(item).write(to: file(item.id, "json"), options: .atomic)

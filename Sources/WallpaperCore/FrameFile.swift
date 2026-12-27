@@ -34,6 +34,10 @@ public enum FrameFileError: Error, Equatable {
     case empty
 }
 
+extension FrameFileError: LocalizedError {
+    public var errorDescription: String? { "This wallpaper’s data couldn’t be read or written." }
+}
+
 /// A horizontal run of tiles, in pixels.
 struct Span: Equatable {
     var x: Int

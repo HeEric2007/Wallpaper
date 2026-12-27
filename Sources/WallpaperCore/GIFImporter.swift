@@ -9,8 +9,8 @@ public enum GIFImportError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notAGIF: return "That file isn't a GIF, or it's damaged."
-        case .unreadableFrame(let index): return "Frame \(index + 1) of this GIF couldn't be read."
+        case .notAGIF: return "This file isn’t a GIF, or it’s damaged."
+        case .unreadableFrame(let index): return "Frame \(index + 1) of this GIF couldn’t be read."
         case .tooLarge: return "This GIF is too large to use as a wallpaper."
         }
     }
@@ -27,9 +27,11 @@ public enum GIFImporter {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(gif as CFURL, options),
               CGImageSourceGetType(source) as String? == "com.compuserve.gif",
-              CGImageSourceGetCount(source) > 0,
-              let first = CGImageSourceCreateImageAtIndex(source, 0, options)
+              CGImageSourceGetCount(source) > 0
         else { throw GIFImportError.notAGIF }
+        guard let first = CGImageSourceCreateImageAtIndex(source, 0, options) else {
+            throw GIFImportError.unreadableFrame(0)
+        }
 
         let (width, height) = fittedSize(width: first.width, height: first.height, limit: maxPixelSize)
         guard max(width, height) <= FrameFormat.maxDimension else { throw GIFImportError.tooLarge }

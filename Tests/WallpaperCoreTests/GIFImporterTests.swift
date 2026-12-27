@@ -4,8 +4,8 @@ import ImageIO
 import Testing
 @testable import WallpaperCore
 
-/// Writes a GIF whose frames are solid colours.
-func makeGIF(colors: [CGColor], delay: Double, width: Int = 60, height: Int = 40) throws -> URL {
+/// Writes a GIF whose frames are solid colours, optionally with a busy pattern on top.
+func makeGIF(colors: [CGColor], delay: Double, width: Int = 60, height: Int = 40, busy: Bool = false) throws -> URL {
     let url = temporaryURL("gif")
     let destination = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString, colors.count, nil)!
     for color in colors {
@@ -14,6 +14,10 @@ func makeGIF(colors: [CGColor], delay: Double, width: Int = 60, height: Int = 40
                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.setFillColor(color)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        for i in 0..<(busy ? 400 : 0) {
+            context.setFillColor(srgb(CGFloat(i % 7) / 7, CGFloat(i % 5) / 5, 0.5))
+            context.fill(CGRect(x: i * 97 % width, y: i * 61 % height, width: 90, height: 60))
+        }
         let properties = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]] as CFDictionary
         CGImageDestinationAddImage(destination, context.makeImage()!, properties)
     }

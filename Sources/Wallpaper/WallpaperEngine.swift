@@ -5,7 +5,9 @@ import WallpaperCore
 final class WallpaperEngine {
     private(set) var windows: [DesktopWindow] = []
     private(set) var pauseReasons: PauseReasons = []
+    var isAnimated: Bool { player?.isAnimated ?? false }
     /// Called when a wallpaper starts, stops, pauses or resumes, or displays change.
+    var onStateChange: () -> Void = {}
     private var player: FramePlayer?
     private var timer: DispatchSourceTimer?
     private var deadline = DispatchTime.now()
@@ -23,6 +25,7 @@ final class WallpaperEngine {
         player = next
         if windows.isEmpty { rebuildWindows() } else { showCurrentFrame() }
         updateTimer()
+        onStateChange()
     }
 
     func stop() {
@@ -35,6 +38,7 @@ final class WallpaperEngine {
         guard paused != pauseReasons.contains(reason) else { return }
         if paused { pauseReasons.insert(reason) } else { pauseReasons.remove(reason) }
         updateTimer()
+        onStateChange()
     }
 
     private func rebuildWindows() {
@@ -42,6 +46,7 @@ final class WallpaperEngine {
         windows = player == nil ? [] : NSScreen.screens.map(DesktopWindow.init)
         showCurrentFrame()
         windows.forEach { $0.orderFrontRegardless() }
+        onStateChange()
     }
 
     private func showCurrentFrame() {

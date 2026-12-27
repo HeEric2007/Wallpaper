@@ -10,17 +10,19 @@ macOS 13 or later, Apple Silicon or Intel. Free, with no account and no tracking
 
 ## Install
 
-1. Open the downloaded **Wallpaper.dmg** and drag **Wallpaper** onto the **Applications** folder next to it.
-2. Open Wallpaper from Applications. macOS will block it the first time, because the app isn’t
-   registered with Apple’s paid developer program.
-3. To allow it, open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**
+1. Open the downloaded **Wallpaper.dmg** and double-click **Wallpaper**. macOS will block it the first time,
+   because the app isn’t registered with Apple’s paid developer program. Click **Done**.
+2. To allow it, open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**
    next to the message about Wallpaper. On macOS 13 or 14 you can instead Control-click the app and
    choose **Open**.
+3. Click **Install**. Wallpaper goes in your Applications folder and opens by itself.
+
+You can also drag Wallpaper onto the Applications folder, but then you need to open it from there yourself.
 
 You only do this once. The first time it opens, Wallpaper offers to add a shortcut to your desktop, move the
 installer to the Trash, and keep your windows in place when you click the wallpaper. You choose which.
 
-If you’d rather not, you can [build it yourself](#build-it-yourself).
+If you’d rather not allow a blocked app, you can [build it yourself](#build-it-yourself).
 
 ## Use
 

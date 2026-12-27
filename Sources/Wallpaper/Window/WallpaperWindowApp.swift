@@ -53,10 +53,19 @@ final class WindowAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.activate(ignoringOtherApps: true)
+        // Otherwise macOS refuses to quit while a sheet, such as the setup screen, is open.
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { Self.letSheetsClose() }
+        }
         AppMessage.quit.observe { [weak self] in
             self?.isQuittingEverything = false
+            Self.letSheetsClose()
             NSApp.terminate(nil)
         }
+    }
+
+    private static func letSheetsClose() {
+        for window in NSApp.windows { window.attachedSheet?.preventsApplicationTerminationWhenModal = false }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

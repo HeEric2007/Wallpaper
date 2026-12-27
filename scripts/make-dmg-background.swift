@@ -22,16 +22,10 @@ func draw() {
     NSGradient(colors: [color(0x3A2A8C), color(0x7D70BE), color(0x7D70BE), color(0x3A2A8C)],
                atLocations: [0, 0.3, 0.72, 1], colorSpace: .sRGB)!.draw(in: NSRect(origin: .zero, size: size), angle: -90)
 
-    text("Drag Wallpaper to Applications", .systemFont(ofSize: 24, weight: .semibold), .white, top: 34, height: 34)
+    text("Double-click Wallpaper to install it", .systemFont(ofSize: 24, weight: .semibold), .white, top: 30, height: 34)
+    text("It opens by itself when it’s done. You can also drag it to Applications.", .systemFont(ofSize: 13), color(0xFFFFFF, 0.92), top: 66, height: 20)
     text("If macOS blocks it the first time, open System Settings > Privacy & Security,\nscroll down, and click Open Anyway.",
          .systemFont(ofSize: 13), color(0xFFFFFF, 0.92), top: 352, height: 44)
-
-    let arrow = NSBezierPath()
-    let y: CGFloat = size.height - 200
-    arrow.move(to: NSPoint(x: 278, y: y)); arrow.line(to: NSPoint(x: 360, y: y))
-    arrow.move(to: NSPoint(x: 336, y: y + 24)); arrow.line(to: NSPoint(x: 362, y: y)); arrow.line(to: NSPoint(x: 336, y: y - 24))
-    arrow.lineWidth = 8; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round
-    NSColor.white.setStroke(); arrow.stroke()
 }
 
 try FileManager.default.createDirectory(atPath: "build", withIntermediateDirectories: true)

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var activeImports = 0
     private var menu: MenuController!
     private var visibility: VisibilityMonitor!
+    private var session: SessionMonitor!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do { library = try WallpaperLibrary.standard() } catch {
@@ -17,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu = MenuController(app: self)
         engine.setPaused(Settings.isPaused, for: .user)
         visibility = VisibilityMonitor(engine: engine)
+        session = SessionMonitor { [engine] in engine.setPaused($0, for: .away) }
 
         if let id = Settings.currentID { select(id) }
         if library.items().isEmpty && activeImports == 0 { pickGIFs() }

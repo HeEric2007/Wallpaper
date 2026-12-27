@@ -1,12 +1,15 @@
 import AppKit
 import WallpaperCore
 
+/// The menu bar app. It plays the wallpaper and stays running; everything else is on demand.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let engine = WallpaperEngine()
     private(set) var library: WallpaperLibrary!
     private(set) var activeImports = 0
-    private var menu: MenuController!
+    private let window = WindowLauncher()
+    private var playingID: String?
     private var openedAtLaunch: [URL] = []
+    private var menu: MenuController!
     private var visibility: VisibilityMonitor!
     private var session: SessionMonitor!
     private var power: PowerMonitor!
@@ -16,39 +19,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSAlert(error: error).runModal()
             return NSApp.terminate(nil)
         }
+        guard becomeOnlyInstance() else {
+            AppMessage.openWindow.post()
+            return NSApp.terminate(nil)
+        }
         library.removeLeftovers()
         menu = MenuController(app: self)
-        engine.setPaused(Settings.isPaused, for: .user)
         visibility = VisibilityMonitor(engine: engine)
         session = SessionMonitor { [engine] in engine.setPaused($0, for: .away) }
-        power = PowerMonitor { [weak self] in self?.updatePowerPauses() }
-        updatePowerPauses()
+        power = PowerMonitor { [weak self] in self?.applySettings() }
+        AppMessage.changed.observe { [weak self] in self?.applySettings() }
+        AppMessage.quit.observe { NSApp.terminate(nil) }
+        AppMessage.openWindow.observe { [weak self] in self?.openWindow() }
+        applySettings()
 
-        if let id = Settings.currentID { select(id) }
-        if !openedAtLaunch.isEmpty { addGIFs(openedAtLaunch) }
-        if library.items().isEmpty && activeImports == 0 { pickGIFs() }
-    }
-
-    // MARK: Wallpapers
-
-    func select(_ id: String?) {
-        do {
-            if let id { try engine.play(library.frames(for: id)) } else { engine.stop() }
-            Settings.currentID = id
-        } catch {
-            NSLog("Couldn't play wallpaper: \(error)")
-            engine.stop()
-            Settings.currentID = nil
+        if !openedAtLaunch.isEmpty {
+            addGIFs(openedAtLaunch)
+        } else if !launchedAtLogin {
+            openWindow()
         }
     }
 
-    func pickGIFs() { runHelper([ImportHelper.pickFlag]) }
-    func addGIFs(_ urls: [URL]) { runHelper([ImportHelper.importFlag] + urls.map(\.path)) }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        openWindow()
+        return false
+    }
 
-    private func runHelper(_ arguments: [String]) {
+    /// GIFs dropped on the app icon or opened with "Open With".
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if menu == nil { openedAtLaunch += urls } else { addGIFs(urls) } // may arrive before launch finishes
+    }
+
+    /// Holds a lock for as long as the app runs, so two copies never play at once.
+    private func becomeOnlyInstance() -> Bool {
+        let file = open(library.directory.appendingPathComponent(".lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0
+    }
+
+    private var launchedAtLogin: Bool {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        return event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
+    // MARK: Actions
+
+    func openWindow() { window.open() }
+
+    func select(_ id: String?) {
+        Settings.currentID = id
+        Settings.isPaused = false
+        settingsChanged()
+    }
+
+    func togglePause() {
+        Settings.isPaused.toggle()
+        settingsChanged()
+    }
+
+    func addGIFs(_ urls: [URL]) {
         activeImports += 1
         menu.showActivity(true)
-        ImportHelper.launch(arguments) { [weak self] ids in
+        ImportHelper.launch(urls) { [weak self] ids in
             guard let self else { return }
             activeImports -= 1
             menu.showActivity(activeImports > 0)
@@ -56,42 +88,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func remove(_ item: WallpaperItem) {
-        let alert = NSAlert()
-        alert.messageText = "Remove “\(item.name)”?"
-        alert.informativeText = "This removes it from Wallpaper. Your original GIF isn't touched."
-        alert.addButton(withTitle: "Remove")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        if Settings.currentID == item.id { select(nil) }
-        library.remove(id: item.id)
+    func quit() {
+        AppMessage.quit.post()
+        NSApp.terminate(nil)
     }
 
     // MARK: Settings
 
-    func togglePause() {
-        Settings.isPaused.toggle()
+    private func settingsChanged() {
+        applySettings()
+        AppMessage.changed.post()
+    }
+
+    /// Makes the desktop match the saved settings, whichever process changed them.
+    private func applySettings() {
         engine.setPaused(Settings.isPaused, for: .user)
-    }
-
-    func togglePauseOnBattery() {
-        Settings.pausesOnBattery.toggle()
-        updatePowerPauses()
-    }
-
-    private func updatePowerPauses() {
         engine.setPaused(PowerMonitor.isLowPowerMode, for: .lowPowerMode)
         engine.setPaused(Settings.pausesOnBattery && PowerMonitor.isOnBattery, for: .battery)
-    }
-
-    func setScaling(_ scaling: Scaling) {
-        Settings.scaling = scaling
         engine.updateScaling()
-    }
 
-    /// GIFs dropped on the app icon or opened with "Open With".
-    func application(_ application: NSApplication, open urls: [URL]) {
-        if menu == nil { openedAtLaunch += urls } else { addGIFs(urls) } // may arrive before launch finishes
+        guard Settings.currentID != playingID else { return }
+        playingID = Settings.currentID
+        do {
+            if let id = playingID { try engine.play(library.frames(for: id)) } else { engine.stop() }
+        } catch {
+            NSLog("Couldn't play wallpaper: \(error)")
+            engine.stop()
+            playingID = nil
+            Settings.currentID = nil
+            AppMessage.changed.post()
+        }
     }
 }

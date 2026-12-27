@@ -7,11 +7,11 @@ struct PauseReasons: OptionSet {
     static let lowPowerMode = PauseReasons(rawValue: 1 << 3)
     static let battery = PauseReasons(rawValue: 1 << 4)
 
-    /// What the menu says, for the reasons worth explaining.
+    /// Shown in the menu and the window, for the reasons worth explaining.
     var statusText: String? {
         if contains(.user) { return "Paused" }
-        if contains(.lowPowerMode) { return "Paused: Low Power Mode" }
-        if contains(.battery) { return "Paused: On Battery" }
+        if contains(.lowPowerMode) { return "Paused while Low Power Mode is on" }
+        if contains(.battery) { return "Paused while on battery" }
         return nil
     }
 }

@@ -4,7 +4,13 @@ import Foundation
 enum Scaling: String, CaseIterable {
     case fill, fit, stretch
 
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .fill: return "Fill Screen"
+        case .fit: return "Fit to Screen"
+        case .stretch: return "Stretch to Fill Screen"
+        }
+    }
     var gravity: CALayerContentsGravity {
         switch self {
         case .fill: return .resizeAspectFill
@@ -17,6 +23,8 @@ enum Scaling: String, CaseIterable {
 /// Choices that survive a restart.
 enum Settings {
     private static let defaults = UserDefaults.standard
+
+    static func synchronize() { defaults.synchronize() }
 
     static var currentID: String? {
         get { defaults.string(forKey: "currentID") }

@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 import WallpaperCore
 
 /// The menu bar icon. The menu is built when it opens and thrown away when it closes.
@@ -24,45 +23,30 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let items = app.library.items()
-
+        let current = Settings.currentID
         if let status = statusText {
             menu.addItem(ActionItem(status, enabled: false))
             menu.addItem(.separator())
         }
-        menu.addItem(ActionItem("Add GIF…", key: "o") { [app] in app.pickGIFs() })
+        menu.addItem(ActionItem("Open Wallpaper…") { [app] in app.openWindow() })
         menu.addItem(.separator())
 
-        for item in items {
+        let choose = NSMenuItem(title: "Choose Wallpaper", action: nil, keyEquivalent: "")
+        choose.submenu = NSMenu()
+        choose.submenu?.autoenablesItems = false
+        let none = ActionItem("None") { [app] in app.select(nil) }
+        none.state = current == nil ? .on : .off
+        choose.submenu?.addItem(none)
+        for item in app.library.items().reversed() {
             let entry = ActionItem(item.name) { [app] in app.select(item.id) }
-            entry.state = item.id == Settings.currentID ? .on : .off
+            entry.state = item.id == current ? .on : .off
             entry.image = thumbnail(item.id)
-            menu.addItem(entry)
+            choose.submenu?.addItem(entry)
         }
-        if let current = items.first(where: { $0.id == Settings.currentID }) {
-            menu.addItem(.separator())
-            menu.addItem(ActionItem(Settings.isPaused ? "Resume" : "Pause", key: "p") { [app] in app.togglePause() })
-            menu.addItem(ActionItem("Turn Off") { [app] in app.select(nil) })
-            menu.addItem(ActionItem("Remove “\(current.name)”…") { [app] in app.remove(current) })
-        }
-        if !items.isEmpty { menu.addItem(.separator()) }
-
-        let scaling = NSMenuItem(title: "Scaling", action: nil, keyEquivalent: "")
-        scaling.submenu = NSMenu()
-        for mode in Scaling.allCases {
-            let entry = ActionItem(mode.title) { [app] in app.setScaling(mode) }
-            entry.state = mode == Settings.scaling ? .on : .off
-            scaling.submenu?.addItem(entry)
-        }
-        menu.addItem(scaling)
-        let battery = ActionItem("Pause on Battery") { [app] in app.togglePauseOnBattery() }
-        battery.state = Settings.pausesOnBattery ? .on : .off
-        menu.addItem(battery)
-        let login = ActionItem("Open at Login") { [weak self] in self?.toggleOpenAtLogin() }
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
+        menu.addItem(choose)
+        menu.addItem(ActionItem(Settings.isPaused ? "Resume" : "Pause", enabled: current != nil) { [app] in app.togglePause() })
         menu.addItem(.separator())
-        menu.addItem(ActionItem("Quit Wallpaper", key: "q") { NSApp.terminate(nil) })
+        menu.addItem(ActionItem("Quit Wallpaper", key: "q") { [app] in app.quit() })
     }
 
     func menuDidClose(_ menu: NSMenu) {
@@ -71,8 +55,7 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     private var statusText: String? {
         if app.activeImports > 0 { return "Adding GIF…" }
-        guard Settings.currentID != nil else { return nil }
-        return app.engine.pauseReasons.statusText
+        return Settings.currentID == nil ? nil : app.engine.pauseReasons.statusText
     }
 
     private func thumbnail(_ id: String) -> NSImage? {
@@ -80,17 +63,6 @@ final class MenuController: NSObject, NSMenuDelegate {
         let scale = 24 / max(image.size.width, image.size.height)
         image.size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
         return image
-    }
-
-    private func toggleOpenAtLogin() {
-        let service = SMAppService.mainApp
-        do {
-            if service.status == .enabled { try service.unregister() } else { try service.register() }
-        } catch {
-            NSApp.activate(ignoringOtherApps: true)
-            NSAlert(error: error).runModal()
-        }
-        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 }
 

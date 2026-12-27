@@ -22,6 +22,7 @@ final class VisibilityMonitor {
     }
 
     private func check() {
+        engine.repairPlacementIfNeeded()
         // Nothing to save if there's no animation or something else has already paused it.
         guard engine.isAnimated, engine.pauseReasons.subtracting(.hidden).isEmpty else { return stopPolling() }
         let screens = engine.windows.filter { $0.occlusionState.contains(.visible) }.compactMap(\.screen)

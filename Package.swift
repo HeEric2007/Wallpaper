@@ -5,6 +5,8 @@ let package = Package(
     name: "Wallpaper",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "Wallpaper"),
+        .target(name: "WallpaperCore"),
+        .executableTarget(name: "Wallpaper", dependencies: ["WallpaperCore"]),
+        .testTarget(name: "WallpaperCoreTests", dependencies: ["WallpaperCore"]),
     ]
 )
